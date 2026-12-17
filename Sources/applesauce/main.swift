@@ -1,6 +1,7 @@
 import AppleSauceCore
 import Foundation
 import MCP
+import ModActivity
 import ModCalendar
 import ModContacts
 import ModMail
@@ -58,7 +59,7 @@ case .serve, .doctor:
 #if os(macOS)
 let features: [any Module] = [
     CalendarModule(), RemindersModule(), MailModule(), NotesModule(), ContactsModule(), ShortcutsModule(),
-    SpotlightModule(), SystemModule(),
+    SpotlightModule(), SystemModule(), ActivityModule(),
 ]
 #else
 // Other systems list the same tools, and every call answers UNSUPPORTED_PLATFORM.
@@ -84,12 +85,22 @@ let features: [any Module] = [
         permissions: SpotlightModule.requiredPermissions),
     MacOnlyModule(
         name: SystemModule.moduleName, tools: SystemModule.toolSpecs, permissions: SystemModule.requiredPermissions),
+    MacOnlyModule(
+        name: ActivityModule.moduleName, tools: ActivityModule.toolSpecs,
+        permissions: ActivityModule.requiredPermissions),
 ]
 #endif
 let executable = TCCBootstrap.executablePath ?? CommandLine.arguments[0]
+#if os(macOS)
+let doctorNotes: @Sendable () -> [String] = {
+    config.isEnabled(ActivityModule.moduleName) ? ActivityModule.doctorLines() : []
+}
+#else
+let doctorNotes: @Sendable () -> [String] = { [] }
+#endif
 let doctor = DoctorModule(
     modules: features.map(\.name).filter(config.isEnabled),
-    readOnly: config.readOnly, executable: executable)
+    readOnly: config.readOnly, executable: executable, notes: doctorNotes)
 
 let registry: Registry
 do {

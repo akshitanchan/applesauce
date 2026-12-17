@@ -22,7 +22,7 @@ applesauce is one small native program, written in Swift. It lets an AI assistan
 
 ## Tools
 
-58 tools in 8 modules, plus `doctor`.
+68 tools in 9 modules, plus `doctor`.
 
 | Module | Tools |
 |---|---|
@@ -34,7 +34,18 @@ applesauce is one small native program, written in Swift. It lets an AI assistan
 | shortcuts | `list_shortcuts`, `run_shortcut` |
 | spotlight | `search_files` |
 | system | `get_clipboard`, `set_clipboard`, `notify`, `open`, `running_apps`, `quit_app`, `sqlite_query` |
+| activity | `processes`, `process_info`, `cpu_status`, `memory_status`, `energy_status`, `disk_status`, `network_status`, `gpu_status`, `system_overview`, `signal_process` |
 | always on | `doctor` |
+
+### Activity tools
+
+The activity tools work like Activity Monitor. They need no macOS permission.
+
+- Each tool that reports a rate takes `interval_ms` (250 to 5000, default 1000). It reads twice and reports the change.
+- `processes` shows memory as the physical footprint, the number that Activity Monitor shows. `power` is the watts that the kernel measured for the process. A value that macOS does not give is empty or "not available". It is never zero.
+- macOS gives full readings only for processes of the current user. Processes of root show names but no numbers.
+- `network_status` and `processes` with `sort=network` use `nettop`, which takes about 6 seconds.
+- `signal_process` stops one process of the current user. It refuses system processes, other users' processes, the Claude desktop app and applesauce itself. `kill` needs `confirm: true` and a failed `term` in the last 60 seconds. Scheduled runs use `quit_app`, not this tool.
 
 ## Install
 
@@ -88,7 +99,7 @@ applesauce --help
 | `--disable a,b` | `APPLESAUCE_DISABLE` | Turn off these modules. |
 | `--read-only` | `APPLESAUCE_READ_ONLY=1` | Hide every tool that changes data. |
 
-Module names: `calendar`, `reminders`, `mail`, `notes`, `contacts`, `shortcuts`, `spotlight`, `system`. A flag wins over its environment variable. An empty `APPLESAUCE_MODULES` means all modules.
+Module names: `calendar`, `reminders`, `mail`, `notes`, `contacts`, `shortcuts`, `spotlight`, `system`, `activity`. A flag wins over its environment variable. An empty `APPLESAUCE_MODULES` means all modules.
 
 ## Permissions
 

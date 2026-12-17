@@ -318,6 +318,46 @@
     {
       "name": "sqlite_query",
       "description": "Run one read-only SQL statement on a local SQLite file, for example an app database. The file is never changed."
+    },
+    {
+      "name": "processes",
+      "description": "List processes like Activity Monitor: CPU, memory footprint, measured power, disk and network rates."
+    },
+    {
+      "name": "process_info",
+      "description": "Detail for one process: path, arguments, memory, and optionally open files, ports, redacted environment and a call sample."
+    },
+    {
+      "name": "cpu_status",
+      "description": "CPU use overall and per core, load averages, thermal state and the top processes by CPU."
+    },
+    {
+      "name": "memory_status",
+      "description": "Memory use, pressure, swap and the top processes by memory."
+    },
+    {
+      "name": "energy_status",
+      "description": "Battery, power source, sleep and wake times, scheduled wakes, wake assertions and the top processes by power."
+    },
+    {
+      "name": "disk_status",
+      "description": "Volumes and free space, disk read and write rates, and the top processes by disk use."
+    },
+    {
+      "name": "network_status",
+      "description": "Interfaces, addresses, traffic rates, the top processes by network use and listening ports."
+    },
+    {
+      "name": "gpu_status",
+      "description": "GPU use and memory, where macOS reports them."
+    },
+    {
+      "name": "system_overview",
+      "description": "A short summary of CPU, memory, battery, disk, network, uptime and the top processes."
+    },
+    {
+      "name": "signal_process",
+      "description": "Stop one process of the current user when the person asks. Term first. Kill only after a failed term and with confirm. System and protected processes are refused."
     }
   ],
   "tools_generated": false

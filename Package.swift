@@ -51,11 +51,15 @@ let package = Package(
             name: "ModSystem",
             dependencies: ["AppleSauceCore", .product(name: "MCP", package: "swift-sdk")]
         ),
+        .target(
+            name: "ModActivity",
+            dependencies: ["AppleSauceCore", .product(name: "MCP", package: "swift-sdk")]
+        ),
         .executableTarget(
             name: "applesauce",
             dependencies: [
                 "AppleSauceCore", "ModCalendar", "ModReminders", "ModMail", "ModNotes", "ModContacts",
-                "ModShortcuts", "ModSpotlight", "ModSystem",
+                "ModShortcuts", "ModSpotlight", "ModSystem", "ModActivity",
                 .product(name: "MCP", package: "swift-sdk"),
             ],
             linkerSettings: [
@@ -103,6 +107,10 @@ let package = Package(
         .testTarget(
             name: "ModSystemTests",
             dependencies: ["ModSystem", "AppleSauceCore", .product(name: "MCP", package: "swift-sdk")]
+        ),
+        .testTarget(
+            name: "ModActivityTests",
+            dependencies: ["ModActivity", "AppleSauceCore", .product(name: "MCP", package: "swift-sdk")]
         ),
     ]
 )
