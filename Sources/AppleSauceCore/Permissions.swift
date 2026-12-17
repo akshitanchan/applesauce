@@ -34,7 +34,7 @@ public enum Permission: String, CaseIterable, Sendable, Codable {
         case .contacts: ["contacts"]
         case .automationMail: ["mail"]
         case .automationNotes: ["notes"]
-        case .fullDiskAccess: ["mail (fast search)"]
+        case .fullDiskAccess: ["mail (fast search)", "sqlite_query (app databases)"]
         }
     }
 
@@ -158,10 +158,17 @@ public struct SystemPermissionChecker: PermissionChecker {
     }
 
     /// Mail's data folder is protected by Full Disk Access, so listing it is the test.
+    /// Folders that only Full Disk Access lets a process list. The first one that exists decides.
+    static let protectedFolders = ["Library/Mail", "Library/Safari", "Library/Messages", "Library/Cookies"]
+
     static func fullDiskAccess() -> PermissionState {
-        let mail = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Mail").path
-        guard FileManager.default.fileExists(atPath: mail) else { return .unknown }
-        return (try? FileManager.default.contentsOfDirectory(atPath: mail)) != nil ? .granted : .denied
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        for folder in protectedFolders {
+            let path = home.appendingPathComponent(folder).path
+            guard FileManager.default.fileExists(atPath: path) else { continue }
+            return (try? FileManager.default.contentsOfDirectory(atPath: path)) != nil ? .granted : .denied
+        }
+        return .unknown
     }
 }
 #else

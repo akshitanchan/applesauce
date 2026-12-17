@@ -22,9 +22,22 @@ public enum AppleScript {
         appName: String? = nil,
         timeout: Double = 30
     ) async throws -> String {
-        let result = try await runProcess(
-            executable: "/usr/bin/osascript", arguments: ["-"] + arguments, stdin: Data(script.utf8),
-            timeout: timeout)
+        let run = {
+            try await runProcess(
+                executable: "/usr/bin/osascript", arguments: ["-"] + arguments, stdin: Data(script.utf8),
+                timeout: timeout)
+        }
+        // `tell application` starts an app that is not running. Record it, so `quit_app` may quit it later.
+        #if canImport(AppKit)
+        let result =
+            if let bundleID = permission?.automationTarget {
+                try await AppLaunches.shared.track(bundleID: bundleID, run)
+            } else {
+                try await run()
+            }
+        #else
+        let result = try await run()
+        #endif
         guard result.status == 0 else {
             throw error(fromStderr: result.stderrText, permission: permission, appName: appName)
         }

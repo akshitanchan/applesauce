@@ -24,7 +24,7 @@ struct AppleMailStore: MailStore {
     // MARK: state
 
     func isMailRunning() -> Bool {
-        !NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.mail").isEmpty
+        !AppLaunches.runningPIDs(bundleID: Self.mailBundleID).isEmpty
     }
 
     /// The Mail folder is protected. It can be listed only with Full Disk Access.
@@ -42,8 +42,8 @@ struct AppleMailStore: MailStore {
 
     /// Starts Mail hidden in the background when it is not running, and waits until it answers.
     /// Mail stays open afterwards. Throws `APP_NOT_RUNNING` when Mail does not start or does not answer in time.
-    func ensureRunning() async throws {
-        if isMailRunning() { return }
+    func ensureRunning() async throws -> LaunchRecord? {
+        if isMailRunning() { return nil }
         guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.mailBundleID) else {
             throw ToolError(
                 .appNotRunning, "Mail is not installed on this Mac.", fix: "Install or restore Mail, then try again.")
@@ -51,8 +51,9 @@ struct AppleMailStore: MailStore {
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.activates = false
         configuration.hides = true
+        let launched: NSRunningApplication
         do {
-            _ = try await NSWorkspace.shared.openApplication(at: url, configuration: configuration)
+            launched = try await NSWorkspace.shared.openApplication(at: url, configuration: configuration)
         } catch {
             throw ToolError(
                 .appNotRunning, "applesauce could not open Mail (\(error.localizedDescription)).",
@@ -77,6 +78,9 @@ struct AppleMailStore: MailStore {
                 "applesauce opened Mail, but Mail did not answer within \(Int(Self.launchWait)) seconds.",
                 fix: "Check that Mail is not stuck on a dialog (for example a password prompt), then try again.")
         }
+        return LaunchRecord(
+            pid: launched.processIdentifier, bundleID: Self.mailBundleID, name: launched.localizedName ?? "Mail",
+            launchedAt: launched.launchDate ?? Date())
     }
 
     /// Calls `probe` until it returns true or `seconds` have passed. It waits `interval` seconds between calls.

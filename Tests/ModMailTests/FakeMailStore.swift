@@ -76,13 +76,14 @@ final class FakeMailStore: MailStore, @unchecked Sendable {
         .appNotRunning, "applesauce opened Mail, but Mail did not answer within 20 seconds.",
         fix: "Check that Mail is not stuck on a dialog, then try again.")
 
-    func ensureRunning() async throws {
-        if read(\.running) { return }
+    func ensureRunning() async throws -> LaunchRecord? {
+        if read(\.running) { return nil }
         if read(\.launchFails) { throw Self.cannotStart }
         write {
             $0.running = true
             $0.launches += 1
         }
+        return LaunchRecord(pid: 4242, bundleID: "com.apple.mail", name: "Mail")
     }
     func hasFullDiskAccess() -> Bool { read(\.fullDiskAccess) }
 

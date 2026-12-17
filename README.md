@@ -22,7 +22,7 @@ applesauce is one small native program, written in Swift. It lets an AI assistan
 
 ## Tools
 
-55 tools in 8 modules, plus `doctor`.
+58 tools in 8 modules, plus `doctor`.
 
 | Module | Tools |
 |---|---|
@@ -33,7 +33,7 @@ applesauce is one small native program, written in Swift. It lets an AI assistan
 | contacts | `search_contacts`, `get_contact`, `create_contact`, `update_contact`, `delete_contact` |
 | shortcuts | `list_shortcuts`, `run_shortcut` |
 | spotlight | `search_files` |
-| system | `get_clipboard`, `set_clipboard`, `notify`, `open` |
+| system | `get_clipboard`, `set_clipboard`, `notify`, `open`, `running_apps`, `quit_app`, `sqlite_query` |
 | always on | `doctor` |
 
 ## Install
@@ -100,8 +100,8 @@ macOS keeps your data private. The first time a tool needs an app, macOS shows a
 | Reminders | reminders | Prompt on the first reminders tool. |
 | Contacts | contacts | Prompt on the first contacts tool. One permission for reading, creating and changing contacts. |
 | Automation for Mail | mail | Prompt on the first mail tool. If Mail is not running, applesauce opens it hidden in the background and leaves it open. |
-| Automation for Notes | notes | Prompt on the first notes tool. Notes must be running. |
-| Full Disk Access | mail search | Optional. Gives fast search over all mail. |
+| Automation for Notes | notes | Prompt on the first notes tool. If Notes is not running, the first notes tool starts it. |
+| Full Disk Access | mail search, `sqlite_query` | Optional. Gives fast search over all mail, and lets `sqlite_query` read app databases in `~/Library`. |
 
 Spotlight, Shortcuts, the clipboard and `open` need no permission of their own. The first `notify` asks to show notifications. Until you allow it, notifications still appear, with the Script Editor icon. After that they show the applesauce icon.
 
@@ -113,6 +113,15 @@ Without it, `search_mail` still works. It is slower, needs a mailbox, and looks 
 2. Open System Settings, Privacy & Security, Full Disk Access.
 3. Click `+`. Press Cmd+Shift+G and paste the path. Select `applesauce.app` and click Open.
 4. Restart your AI app.
+
+The same steps let `sqlite_query` read app databases, for example in `~/Library/Group Containers`. Without Full Disk Access, it says so and names the app to add.
+
+### Apps that applesauce opens
+
+- `open` with `app` and `hidden: true` starts an app in the background. `running_apps` lists the running apps and shows which ones applesauce started.
+- applesauce records each app that it starts: with `open`, when a Mail tool opens Mail, and when a Notes tool starts Notes. An app that was already running is not recorded.
+- `quit_app` quits only a recorded app by default, so a scheduled run can close what it opened and leave your apps alone.
+- The record is in memory only. After applesauce restarts, it is empty, and `quit_app` refuses until applesauce starts the app again.
 
 ### Permissions reset after an update
 
@@ -129,6 +138,8 @@ After an update, ask your assistant to run the `doctor` tool, or run `npx -y app
 - `delete_contact` needs `confirm: true`. Without it, nothing is deleted, and the result shows the contact.
 - Tools that delete, send or move mail are marked `destructiveHint: true`. Most MCP clients ask you before they run them.
 - Tools that only read are marked `readOnlyHint: true`.
+- `quit_app` asks an app to quit the normal way, so the app can save. It never force quits. By default it quits only an app that applesauce started. It never quits Finder, the Dock, Control Center, the Claude app or applesauce's own host.
+- `sqlite_query` never changes a database. It opens the file read-only, turns on `query_only`, runs only one statement that SQLite reports as read-only, and refuses `ATTACH`, `VACUUM` and pragmas that set a value. It opens and closes the file on each call, and creates no files. Rows can hold text that other people wrote, so the tool tells the assistant to treat them as data.
 - `run_shortcut` runs a shortcut, and a shortcut can do anything on your Mac. Turn off the `shortcuts` module if you do not want that.
 - Every call has a time limit (30 seconds, and 120 seconds for a permission prompt).
 - Attachments are saved only by `get_mail_attachment` and `get_note_attachment`. Both need `confirm: true` on every call, and `--read-only` hides them. A file is limited to 25 MB. It goes to `~/Library/Caches/applesauce/attachments` (private to your user) and is deleted after 24 hours.
@@ -170,7 +181,7 @@ Without `confirm: true`, a gated call changes nothing and says why. Your assista
 - macOS 14 or newer.
 - No paid Apple signing and no notarization. Permissions reset after an update (see above).
 - Locked notes are not read.
-- Notes must be running. Mail is different: when a Mail tool needs it, applesauce opens Mail hidden in the background and leaves it open.
+- When a Mail or Notes tool needs its app, applesauce starts it in the background and leaves it open. `quit_app` can quit it later.
 - The Intel slice is built but not tested on Intel hardware.
 
 ### Linux and Docker

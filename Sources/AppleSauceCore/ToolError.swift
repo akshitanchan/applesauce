@@ -15,6 +15,8 @@ public struct ToolError: Error, Equatable, Sendable, Codable {
         case readOnly = "READ_ONLY"
         case internalError = "INTERNAL_ERROR"
         case unsupportedPlatform = "UNSUPPORTED_PLATFORM"
+        /// A guard said no, for example a quit of an app that applesauce did not open, or of a protected app.
+        case refused = "REFUSED"
     }
 
     public let code: Code

@@ -42,16 +42,22 @@ import Testing
 
     @Test func toolNamesAndFlags() {
         let system = module(store())
-        #expect(system.tools.map(\.tool.name) == ["get_clipboard", "set_clipboard", "notify", "open"])
-        #expect(system.tools.filter(\.isWrite).map(\.tool.name) == ["set_clipboard", "notify", "open"])
-        #expect(system.tools.filter { $0.tool.annotations.destructiveHint == true }.map(\.tool.name) == ["open"])
+        #expect(
+            system.tools.map(\.tool.name) == [
+                "get_clipboard", "set_clipboard", "notify", "open", "running_apps", "quit_app", "sqlite_query",
+            ])
+        #expect(system.tools.filter(\.isWrite).map(\.tool.name) == ["set_clipboard", "notify", "open", "quit_app"])
+        #expect(
+            system.tools.filter { $0.tool.annotations.destructiveHint == true }.map(\.tool.name) == [
+                "open", "quit_app",
+            ])
         #expect(system.permissions.isEmpty)
     }
 
     @Test func readOnlyRegistryHidesWriteTools() async throws {
         let config = try Config.parse(arguments: ["--read-only"], environment: [:])
         let registry = try Registry(available: [module(store())], config: config)
-        #expect(registry.tools.map(\.name) == ["get_clipboard"])
+        #expect(registry.tools.map(\.name) == ["get_clipboard", "running_apps", "sqlite_query"])
     }
 
     // MARK: input checks

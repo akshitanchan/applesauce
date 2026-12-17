@@ -143,7 +143,8 @@ protocol MailStore: Sendable {
     func isMailRunning() -> Bool
     /// Makes sure Mail is running. When it is not, Mail is started hidden in the background, and the call waits
     /// (about 20 seconds at most) until Mail answers. Mail stays open. Throws `APP_NOT_RUNNING` when it does not start.
-    func ensureRunning() async throws
+    /// Returns the launch when this call started Mail, or nil when Mail was already running.
+    func ensureRunning() async throws -> LaunchRecord?
     /// True when macOS lets applesauce read the Mail folder (Full Disk Access).
     func hasFullDiskAccess() -> Bool
 

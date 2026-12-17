@@ -305,7 +305,19 @@
     },
     {
       "name": "open",
-      "description": "Open a web page, an email draft or a file in its default app. Give exactly one of 'url' (http, https or mailto) or 'path' (a file or folder that exists)."
+      "description": "Open a web page, an email draft or a file in its default app, or start an installed app, optionally hidden in the background."
+    },
+    {
+      "name": "running_apps",
+      "description": "List the running apps, and show which ones applesauce started."
+    },
+    {
+      "name": "quit_app",
+      "description": "Quit an app the normal way. By default only an app that applesauce started. Never force quits."
+    },
+    {
+      "name": "sqlite_query",
+      "description": "Run one read-only SQL statement on a local SQLite file, for example an app database. The file is never changed."
     }
   ],
   "tools_generated": false

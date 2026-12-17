@@ -25,4 +25,15 @@ import Testing
         #expect(output.text.hasPrefix("applesauce \(AppleSauce.version)"))
         #expect(output.structured?.objectValue?["permissions"]?.arrayValue?.count == Permission.allCases.count)
     }
+
+    @Test func showsTheAppsApplesauceOpenedAndModuleNotes() async throws {
+        let launches = AppLaunches()
+        launches.record(LaunchRecord(pid: 501, bundleID: "com.apple.TextEdit", name: "TextEdit"))
+        let doctor = DoctorModule(
+            modules: [], readOnly: false, checker: FakeChecker(), launches: launches,
+            notes: { ["energy source: test"] })
+        let output = try await doctor.call("doctor", Arguments(nil))
+        #expect(output.text.contains("apps opened by applesauce: 1\nenergy source: test"))
+        #expect(output.structured?.objectValue?["appsOpenedByApplesauce"]?.intValue == 1)
+    }
 }

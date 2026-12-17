@@ -16,8 +16,17 @@ public struct DoctorReport: Codable, Sendable {
     public let readOnly: Bool
     public let modules: [String]
     public let permissions: [Entry]
+    /// How many running apps applesauce started (`quit_app` may quit these).
+    public let appsOpenedByApplesauce: Int
+    /// More lines from modules, for example how energy is measured.
+    public let notes: [String]
 
-    public init(registryModules: [String], readOnly: Bool, executable: String, checker: any PermissionChecker) {
+    public init(
+        registryModules: [String], readOnly: Bool, executable: String, checker: any PermissionChecker,
+        appsOpened: Int = 0, notes: [String] = []
+    ) {
+        self.appsOpenedByApplesauce = appsOpened
+        self.notes = notes
         self.version = AppleSauce.version
         self.executable = executable
         self.readOnly = readOnly
@@ -46,6 +55,9 @@ public struct DoctorReport: Codable, Sendable {
             if let fix = entry.fix { lines.append("       fix: \(fix)") }
         }
         lines.append("")
+        lines.append("apps opened by applesauce: \(appsOpenedByApplesauce)")
+        lines += notes
+        lines.append("")
         lines.append("Permissions belong to this exact binary. After an update, macOS may ask again.")
         return lines.joined(separator: "\n")
     }
@@ -59,13 +71,20 @@ public struct DoctorModule: Module {
     private let executable: String
     private let modules: [String]
     private let readOnly: Bool
+    private let launches: AppLaunches
+    private let notes: @Sendable () -> [String]
 
-    /// - Parameter modules: names of the enabled feature modules, for the report.
+    /// - Parameters:
+    ///   - modules: names of the enabled feature modules, for the report.
+    ///   - notes: more lines for the report, read at each call.
     public init(
         modules: [String], readOnly: Bool,
         checker: any PermissionChecker = SystemPermissionChecker(),
-        executable: String = CommandLine.arguments.first ?? "applesauce"
+        executable: String = CommandLine.arguments.first ?? "applesauce",
+        launches: AppLaunches = .shared, notes: @escaping @Sendable () -> [String] = { [] }
     ) {
+        self.launches = launches
+        self.notes = notes
         self.modules = modules
         self.readOnly = readOnly
         self.checker = checker
@@ -84,7 +103,8 @@ public struct DoctorModule: Module {
 
     public func call(_ tool: String, _ args: Arguments) async throws -> ToolOutput {
         let report = DoctorReport(
-            registryModules: modules, readOnly: readOnly, executable: executable, checker: checker)
+            registryModules: modules, readOnly: readOnly, executable: executable, checker: checker,
+            appsOpened: launches.count, notes: notes())
         return ToolOutput(text: report.text, structured: try Value(report))
     }
 }

@@ -97,12 +97,101 @@ actor AppKitSystemStore: SystemStore {
         }
     }
 
-    func open(_ url: URL) async throws {
-        guard NSWorkspace.shared.open(url) else {
-            throw ToolError(
-                .internalError, "macOS could not open \(url.isFileURL ? url.path : url.absoluteString).",
-                fix: "Check that an app is set to open this kind of item.")
+    func open(_ target: OpenTarget, hidden: Bool) async throws -> OpenedApp? {
+        switch target {
+        case .app(let text):
+            let appURL = try Self.installedApp(text)
+            return try await launch(
+                appURL, items: [], hidden: hidden, shown: appURL.deletingPathExtension().lastPathComponent)
+        case .item(let url):
+            let shown = url.isFileURL ? url.path : url.absoluteString
+            guard let appURL = NSWorkspace.shared.urlForApplication(toOpen: url) else {
+                throw ToolError(
+                    .internalError, "macOS has no app to open \(shown).",
+                    fix: "Check that an app is set to open this kind of item.")
+            }
+            return try await launch(appURL, items: [url], hidden: hidden, shown: shown)
         }
+    }
+
+    /// Opens `items` with the app at `appURL`, or only starts the app when `items` is empty.
+    private func launch(_ appURL: URL, items: [URL], hidden: Bool, shown: String) async throws -> OpenedApp {
+        let bundleID = Bundle(url: appURL)?.bundleIdentifier ?? appURL.path
+        let wasRunning = !AppLaunches.runningPIDs(bundleID: bundleID).isEmpty
+        let configuration = NSWorkspace.OpenConfiguration()
+        if hidden {
+            configuration.activates = false
+            // Hide only an app that this call starts. A running app keeps its visibility.
+            configuration.hides = !wasRunning
+        }
+        let app: NSRunningApplication
+        do {
+            app =
+                items.isEmpty
+                ? try await NSWorkspace.shared.openApplication(at: appURL, configuration: configuration)
+                : try await NSWorkspace.shared.open(items, withApplicationAt: appURL, configuration: configuration)
+        } catch {
+            throw ToolError(
+                .internalError, "macOS could not open \(shown) (\(error.localizedDescription)).",
+                fix: "Check that the app works when you open it yourself.")
+        }
+        return OpenedApp(
+            name: app.localizedName ?? appURL.deletingPathExtension().lastPathComponent, bundleID: bundleID,
+            pid: app.processIdentifier, wasRunning: wasRunning, hidden: wasRunning ? app.isHidden : hidden)
+    }
+
+    /// Folders where installed apps are.
+    static var appFolders: [URL] {
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        return [
+            "/Applications", "/Applications/Utilities", "/System/Applications", "/System/Applications/Utilities",
+        ].map { URL(fileURLWithPath: $0) } + [home.appendingPathComponent("Applications")]
+    }
+
+    /// Finds an installed app by bundle ID or by name. Only `.app` bundles that macOS knows, or that are in the
+    /// app folders, are found. A path is not accepted.
+    static func installedApp(_ text: String) throws -> URL {
+        let wanted = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: wanted) { return url }
+        var name = wanted
+        if name.lowercased().hasSuffix(".app") { name = String(name.dropLast(4)) }
+        if let running = AppLaunches.regularApps().first(where: {
+            $0.localizedName?.caseInsensitiveCompare(name) == .orderedSame
+        }), let url = running.bundleURL {
+            return url
+        }
+        for folder in appFolders {
+            let items = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+            if let match = items.first(where: { $0.caseInsensitiveCompare(name + ".app") == .orderedSame }) {
+                return folder.appendingPathComponent(match)
+            }
+        }
+        throw ToolError(
+            .notFound, "There is no app named '\(wanted)' on this Mac.",
+            fix:
+                "Use the app name as it shows in the Applications folder, or its bundle ID (for example com.apple.Notes)."
+        )
+    }
+
+    func runningApps() async -> [RunningApp] {
+        AppLaunches.regularApps()
+            .map {
+                RunningApp(
+                    name: $0.localizedName ?? $0.bundleIdentifier ?? "pid \($0.processIdentifier)",
+                    bundleID: $0.bundleIdentifier ?? "", pid: $0.processIdentifier, hidden: $0.isHidden)
+            }
+    }
+
+    func terminate(pid: Int32, timeout: Double) async -> Bool {
+        guard let app = NSRunningApplication(processIdentifier: pid) else { return true }
+        if app.isTerminated { return true }
+        _ = app.terminate()
+        let deadline = ContinuousClock.now.advanced(by: .seconds(timeout))
+        while ContinuousClock.now < deadline {
+            if app.isTerminated || NSRunningApplication(processIdentifier: pid) == nil { return true }
+            try? await Task.sleep(for: .milliseconds(200))
+        }
+        return app.isTerminated
     }
 }
 #endif

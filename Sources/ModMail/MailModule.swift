@@ -12,6 +12,8 @@ public struct MailModule: Module {
 
     let store: any MailStore
     let backendTimeout: Double
+    /// Apps that applesauce started. A Mail that this module starts is recorded, so `quit_app` may quit it.
+    let launches: AppLaunches
     let writeTimeout: Double
     /// Where `get_mail_attachment` saves files, and the largest file it saves.
     let attachmentRoot: URL
@@ -26,9 +28,11 @@ public struct MailModule: Module {
 
     init(
         store: any MailStore, backendTimeout: Double = 30, writeTimeout: Double = 60,
-        attachmentRoot: URL = AttachmentCache.defaultRoot, attachmentLimit: Int = AttachmentCache.maxBytes
+        attachmentRoot: URL = AttachmentCache.defaultRoot, attachmentLimit: Int = AttachmentCache.maxBytes,
+        launches: AppLaunches = .shared
     ) {
         self.store = store
+        self.launches = launches
         self.backendTimeout = backendTimeout
         self.writeTimeout = writeTimeout
         self.attachmentRoot = attachmentRoot
@@ -458,7 +462,9 @@ public struct MailModule: Module {
 
     /// Starts Mail hidden in the background when it is not running, and waits until it answers.
     private func requireRunning() async throws {
-        try await backend(seconds: writeTimeout) { try await $0.ensureRunning() }
+        if let launch = try await backend(seconds: writeTimeout, { try await $0.ensureRunning() }) {
+            launches.record(launch)
+        }
     }
 
     private static var fullDiskFix: String {
