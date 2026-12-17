@@ -64,12 +64,18 @@ import Testing
                 let first = try await measure(busy.processIdentifier)
                 let second = try await measure(busy.processIdentifier)
                 let quiet = try await measure(idle.processIdentifier)
-                #expect(first.watts > 0.3, "busy power \(first.watts)")
-                #expect(second.watts > 0.3, "busy power \(second.watts)")
-                #expect(quiet.watts >= 0 && quiet.watts < 0.2, "idle power \(quiet.watts)")
-                #expect(first.watts > quiet.watts * 5)
-                // The same loop twice gives about the same power.
-                #expect(first.watts / second.watts > 0.4 && first.watts / second.watts < 2.5)
+                if first.watts < 0 {
+                    // Some Macs, for example the virtual Macs of CI, report no energy. The column is then empty
+                    // for every process, never a made-up number.
+                    #expect(second.watts < 0 && quiet.watts < 0)
+                } else {
+                    #expect(first.watts > 0.3, "busy power \(first.watts)")
+                    #expect(second.watts > 0.3, "busy power \(second.watts)")
+                    #expect(quiet.watts >= 0 && quiet.watts < 0.2, "idle power \(quiet.watts)")
+                    #expect(first.watts > quiet.watts * 5)
+                    // The same loop twice gives about the same power.
+                    #expect(first.watts / second.watts > 0.4 && first.watts / second.watts < 2.5)
+                }
                 // One busy thread is about 100 percent of one core.
                 #expect(first.cpu > 50 && first.cpu < 130, "busy cpu \(first.cpu)")
                 #expect(quiet.cpu >= 0 && quiet.cpu < 20, "idle cpu \(quiet.cpu)")
