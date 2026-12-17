@@ -76,15 +76,15 @@ import Testing
     }
 
     @Test func waitUntilGivesUpAfterTheLimit() async throws {
+        // Counts probes, not wall-clock time: a busy CI runner can sleep longer than asked.
         let counter = Counter()
-        let started = Date()
         let answered = try await AppleMailStore.waitUntil(seconds: 0.2, interval: 0.05) {
             _ = counter.next()
             return false
         }
         #expect(answered == false)
-        #expect(Date().timeIntervalSince(started) < 2)
-        #expect(counter.next() > 2)
+        let probes = counter.next() - 1
+        #expect(probes >= 2 && probes <= 5)
     }
 
     @Test func waitUntilPassesOnAnErrorFromTheProbe() async {
