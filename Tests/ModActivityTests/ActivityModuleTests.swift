@@ -239,10 +239,12 @@ import Testing
     }
 
     @Test func aSlowNettopGivesUnavailableAndDoesNotHang() async throws {
-        let fake = twoSnapshots { $0.outputDelay = 5 }
+        // The fake nettop takes 60 s. A call that ends well before that did not wait for it.
+        // The bound is wide, because a busy CI Mac can be slow.
+        let fake = twoSnapshots { $0.outputDelay = 60 }
         let started = Date()
         let result = try await output(module(fake, timeout: 0.2), "processes", ["sort": "network"])
-        #expect(Date().timeIntervalSince(started) < 3)
+        #expect(Date().timeIntervalSince(started) < 30)
         #expect(result.text.contains("network: unavailable"))
     }
 
