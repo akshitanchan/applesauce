@@ -22,11 +22,21 @@ import Testing
         process.standardOutput = FileHandle.nullDevice
         process.standardError = FileHandle.nullDevice
         try process.run()
-        defer {
-            if process.isRunning { process.terminate() }
-            process.waitUntilExit()
-        }
+        defer { Self.end(process.processIdentifier) }
         try await body(process)
+    }
+
+    /// Ends a child and reaps it, for 2 seconds at most. `Process.waitUntilExit()` is not used: it can wait forever
+    /// in a test process, because no run loop delivers the exit.
+    static func end(_ pid: Int32) {
+        kill(pid, SIGKILL)
+        var status: Int32 = 0
+        for _ in 0..<100 {
+            let reaped = waitpid(pid, &status, WNOHANG)
+            // The pid, or -1 when Foundation reaped the child first.
+            if reaped == pid || reaped == -1 { return }
+            usleep(20_000)
+        }
     }
 
     static let busy = ["-c", "while :; do :; done"]

@@ -125,8 +125,10 @@ import Testing
         #expect(first?["pid"]?.intValue == 10)
         #expect(first?["memory_bytes"]?.intValue == 120 << 20)
         #expect(first?["energy_impact"] == nil)
-        let cpu = first?["cpu_percent"]
-        #expect(abs((cpu?.doubleValue ?? cpu?.intValue.map(Double.init) ?? 0) - 90) < 0.001)
+        let cpu: Value? = first?["cpu_percent"]
+        let whole: Double? = cpu?.intValue.map { Double($0) }
+        let percent: Double = cpu?.doubleValue ?? whole ?? 0
+        #expect(abs(percent - 90) < 0.001)
     }
 
     @Test func memoryIsTheFootprintOfTheSecondReading() async throws {
